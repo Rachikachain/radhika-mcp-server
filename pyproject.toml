@@ -7,7 +7,7 @@ name = "radhika-mcp"
 version = "1.1.0"
 description = "RadhikaChain x402 & MPP MCP Server for Autonomous AI Agents"
 readme = "README.md"
-license = { text = "MIT" }
+license = "BUSL-1.1"
 requires-python = ">=3.10"
 keywords = ["mcp", "x402", "ai-agents", "payments", "blockchain", "radhikachain", "langchain"]
 authors = [{ name = "RadhikaChain Team" }]
