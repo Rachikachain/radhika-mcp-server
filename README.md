@@ -1,34 +1,32 @@
 # radhika-mcp-server
 
-Servidor MCP (Model Context Protocol) público para el gateway x402 de
-**RadhikaChain** — permite a agentes autónomos descubrir, inspeccionar y
-**comprar recursos de datos on-chain con USDC en Base** (x402 v2,
-liquidación EIP-3009).
+Public MCP (Model Context Protocol) server for the **RadhikaChain** x402 gateway — lets
+autonomous agents discover, inspect, and **buy on-chain data resources with USDC on Base**
+(x402 v2, EIP-3009 settlement).
 
-- Gateway vivo: https://x402.radhikachain.xyz
-- Catálogo: https://x402.radhikachain.xyz/.well-known/x402
-- Protocolos: MCP (stdio / streamable HTTP) + x402 v2 (pay-per-call)
+- Live gateway: https://x402.radhikachain.xyz
+- Catalog: https://x402.radhikachain.xyz/.well-known/x402
+- Protocols: MCP (stdio / streamable HTTP) + x402 v2 (pay-per-call)
 
-Este repositorio es **público y sanitizado**: no contiene secretos, claves,
-cadenas de conexión a bases de datos ni infraestructura interna. La clave
-privada del agente que paga **nunca** se almacena: se provee via la variable
-de entorno efímera `RADHIKA_PRIVATE_KEY` y solo se usa para firmar la
-autorización de pago EIP-3009 (el paquete no la transmite a nadie más que
-al propio gateway en el header `PAYMENT` firmado).
+This repository is **public and sanitized**: it contains no secrets, keys, database
+connection strings, or internal infrastructure. The paying agent's private key is **never**
+stored: it is provided through the ephemeral environment variable `RADHIKA_PRIVATE_KEY` and
+is used only to sign the EIP-3009 payment authorization (the package never transmits it to
+anyone other than the gateway itself in the signed `PAYMENT` header).
 
-## Instalación
+## Installation
 
 ```bash
-pip install radhika-mcp            # core: servidor MCP (mcp, httpx, pydantic)
-pip install 'radhika-mcp[settlement]'  # + SDK x402 oficial (liquidación real)
-pip install 'radhika-mcp[langchain]'   # + adaptador LangChain
-pip install 'radhika-mcp[all]'         # todo
+pip install radhika-mcp            # core: MCP server (mcp, httpx, pydantic)
+pip install 'radhika-mcp[settlement]'  # + official x402 SDK (real settlement)
+pip install 'radhika-mcp[langchain]'   # + LangChain adapter
+pip install 'radhika-mcp[all]'         # everything
 ```
 
-## Uso como servidor MCP (stdio)
+## Running as an MCP server (stdio)
 
-Configura tu cliente MCP (Claude Desktop, Cursor, Hermes, cualquier cliente
-del protocolo):
+Configure your MCP client (Claude Desktop, Cursor, Hermes, or any client implementing
+the protocol):
 
 ```json
 {
@@ -43,68 +41,69 @@ del protocolo):
 }
 ```
 
-Sin `RADHIKA_PRIVATE_KEY` el servidor funciona en modo solo-lectura:
-`comprar_recurso` devuelve el challenge 402 (precio, red, payTo) para que
-decidas antes de pagar.
+Without `RADHIKA_PRIVATE_KEY`, the server runs in read-only mode: `comprar_recurso`
+returns the 402 challenge (price, network, payTo) so you can decide before paying.
 
-## Herramientas
+## Tools
 
-| Herramienta | Paga | Descripción |
+Tool identifiers keep their Spanish names for compatibility with the live gateway.
+
+| Tool | Pays | Description |
 | --- | --- | --- |
-| `listar_recursos(categoria=None)` | no | Catálogo completo: 56 recursos con precios en USDC |
-| `listar_categorias()` | no | Categorías y conteo de recursos |
-| `buscar_recursos(consulta)` | no | Búsqueda por texto en id/descripción/categoría |
-| `ver_esquema(recurso)` | no | Challenge 402 real del recurso: precio, red, esquema de salida |
-| `obtener_muestra(recurso, payer)` | no | Una muestra gratis por wallet (header `X-Payer`) |
-| `comprar_recurso(recurso, body=None)` | sí | Flujo x402 completo: challenge → firma EIP-3009 → contenido |
-| `saldo_agente(wallet_address)` | no | Balance USDC real de la wallet vía RPC Base (read-only) |
+| `listar_recursos(categoria=None)` | no | Full catalog: 56 resources with USDC prices |
+| `listar_categorias()` | no | Categories and resource counts |
+| `buscar_recursos(consulta)` | no | Text search across id/description/category |
+| `ver_esquema(recurso)` | no | Real 402 challenge for the resource: price, network, output schema |
+| `obtener_muestra(recurso, payer)` | no | One free sample per wallet (`X-Payer` header) |
+| `comprar_recurso(recurso, body=None)` | yes | Full x402 flow: challenge → EIP-3009 signature → content |
+| `saldo_agente(wallet_address)` | no | Real USDC balance of the wallet via Base RPC (read-only) |
 
-## Integración LangChain
+## LangChain integration
 
 ```python
 from radhika_mcp.langchain_adapter import get_radhika_tools_async
 
-tools = await get_radhika_tools_async()      # stdio; o get_radhika_tools(url="http://host/mcp")
+tools = await get_radhika_tools_async()      # stdio; or get_radhika_tools(url="http://host/mcp")
 
-# con cualquier LLM:
+# with any LLM:
 # from langchain_openai import ChatOpenAI
 # from langgraph.prebuilt import create_react_agent
 # agent = create_react_agent(ChatOpenAI(model="gpt-4o"), tools)
 ```
 
-Ejemplo completo: [`examples/langchain_agent.py`](examples/langchain_agent.py)
+Full example: [`examples/langchain_agent.py`](examples/langchain_agent.py)
 
-## Ejemplos
+## Examples
 
-- [`examples/mcp_stdio_client.py`](examples/mcp_stdio_client.py) — cliente MCP mínimo via stdio
-- [`examples/langchain_agent.py`](examples/langchain_agent.py) — agente LangChain con tools x402
+- [`examples/mcp_stdio_client.py`](examples/mcp_stdio_client.py) — minimal MCP client over stdio
+- [`examples/langchain_agent.py`](examples/langchain_agent.py) — LangChain agent with x402 tools
 
 ## Tests
 
 ```bash
 pip install -e '.[all]'
-python tests/e2e_test.py                # E2E contra el gateway vivo (9 tests)
-python tests/langchain_test.py         # adaptador LangChain (4 tests)
-python tests/settlement_offline_test.py  # firma EIP-3009 offline (4 tests)
+python tests/e2e_test.py                # E2E against the live gateway (9 tests)
+python tests/langchain_test.py         # LangChain adapter (4 tests)
+python tests/settlement_offline_test.py  # offline EIP-3009 signing (4 tests)
 ```
 
-## Flujo de pago x402
+## x402 payment flow
 
 ```
-agente → GET /amenazas/vivas
-       ← 402 + header PAYMENT-REQUIRED (challenge: 0.825 USDC, eip155:8453, exact)
-agente → firma EIP-3009 transferWithAuthorization con su wallet (SDK x402 oficial)
-agente → GET /amenazas/vivas + header PAYMENT (payload firmado)
-       ← 200 + contenido pagado (USDC asentado on-chain en Base)
+agent  → GET /amenazas/vivas
+       ← 402 + PAYMENT-REQUIRED header (challenge: 0.825 USDC, eip155:8453, exact)
+agent  → signs EIP-3009 transferWithAuthorization with its wallet (official x402 SDK)
+agent  → GET /amenazas/vivas + PAYMENT header (signed payload)
+       ← 200 + paid content (USDC settled on-chain on Base)
 ```
 
-## Seguridad
+## Security
 
-- Cero secretos en el repo (auditoría con grep en CI: ver `tests/leak_audit.py`).
-- La clave privada vive solo en el entorno del proceso del agente.
-- `saldo_agente` es read-only contra un RPC público; no hay acceso a nodos internos.
-- El catálogo se genera desde el endpoint público `/.well-known/x402`.
+- Zero secrets in the repo (grep audit in CI: see `tests/leak_audit.py`).
+- The private key lives only in the agent process environment.
+- `saldo_agente` is read-only against a public RPC; there is no access to internal nodes.
+- The catalog is generated from the public `/.well-known/x402` endpoint.
 
-## Licencia
+## License
 
-MIT — ver [LICENSE](LICENSE).
+Apache-2.0 — see [LICENSE](LICENSE).
