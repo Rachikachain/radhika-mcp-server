@@ -45,7 +45,7 @@ all = [
 
 [project.urls]
 Homepage = "https://radhikachain.xyz"
-Repository = "https://github.com/deliciosoradha/radhika-mcp-server"
+Repository = "https://github.com/Rachikachain/radhika-mcp-server"
 Gateway = "https://x402.radhikachain.xyz"
 Catalog = "https://x402.radhikachain.xyz/.well-known/x402"
 
