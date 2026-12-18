@@ -1,5 +1,15 @@
 # RADHIKACHAIN MCP SERVER — REPORTE DE VERIFICACIÓN E2E
 
+> **Actualización H0 — 2026-12-18:** el catálogo vigente es el de
+> `https://pay.radhikachain.xyz/openapi.json`: **22 paths** = **14 recursos pagados**
+> (8 individuales, 2 paquetes, 4 suscripciones) + **8 muestras gratuitas**. El catálogo
+> MCP (`radhika_mcp/catalog.py`) contiene **14 recursos en 4 categorías**
+> (`market_signals`, `security_telemetry`, `btc_telemetry`, `bundles_and_passes`).
+> Las referencias históricas de este informe a **56 recursos / 11 categorías** y al
+> gateway `x402.radhikachain.xyz` corresponden a una versión anterior y quedan
+> **superseded** por la auditoría H0 (`docs/H0/CATALOG_AUDIT.md`).
+> Endpoint remoto Streamable HTTP vigente: `https://radhikachain.xyz/mcp`.
+
 - **Fecha:** 2026-10-13 (CST, UTC-06:00)
 - **Componente:** `radhika-mcp` v1.1.0 (MCP SDK 2.3.0, FastMCP/MCPServer, stdio)
 - **Gateway:** `https://x402.radhikachain.xyz` (x402 v2, vivo)

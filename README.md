@@ -44,6 +44,41 @@ the protocol):
 Without `RADHIKA_PRIVATE_KEY`, the server runs in read-only mode: `comprar_recurso`
 returns the 402 challenge (price, network, payTo) so you can decide before paying.
 
+## Remote MCP server (Streamable HTTP)
+
+Production endpoint: `https://radhikachain.xyz/mcp` (HTTPS, Streamable HTTP, bearer auth).
+The server never receives or stores `RADHIKA_PRIVATE_KEY`; remote calls are discovery/read-only
+or return a 402 challenge for the agent to settle with its own wallet.
+
+Every `/mcp` request requires a bearer token (`MCP_AUTH_TOKEN`, minimum 16 characters,
+configured out-of-band in the deployment — never in this repository):
+
+```bash
+curl -sS https://radhikachain.xyz/mcp \
+  -H "Authorization: Bearer $MCP_AUTH_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}'
+```
+
+Run the HTTP server locally:
+
+```bash
+pip install -e .
+MCP_AUTH_TOKEN="$MCP_AUTH_TOKEN" radhika-mcp-http
+# -> http://127.0.0.1:8808/mcp, health: http://127.0.0.1:8808/healthz
+```
+
+Remote security controls (all fail-closed):
+
+- Bearer auth (`Authorization: Bearer …`) on every route except `/healthz`.
+- DNS-rebinding protection: `Host` allowlist (`MCP_ALLOWED_HOSTS`) and `Origin` allowlist
+  (`MCP_ALLOWED_ORIGINS`). Defaults allow `radhikachain.xyz` and `mcp.radhikachain.xyz`.
+- Request body limit (`MCP_MAX_BODY_BYTES`, default 256 KiB), session cap
+  (`MCP_MAX_SESSIONS`, default 100), idle session timeout (`MCP_SESSION_IDLE_TIMEOUT`, 300 s),
+  and per-client sliding-window rate limit (`MCP_RATE_LIMIT_PER_MINUTE`, default 120).
+- `GET /healthz` is the only unauthenticated route and returns service status only.
+
 ## Tools
 
 Tool identifiers keep their Spanish names for compatibility with the live gateway.
@@ -83,6 +118,7 @@ Full example: [`examples/langchain_agent.py`](examples/langchain_agent.py)
 ```bash
 pip install -e '.[all]'
 python tests/e2e_test.py                # E2E against the live gateway (9 tests)
+python tests/http_security_test.py # remote Streamable HTTP security smoke tests (offline)
 python tests/langchain_test.py         # LangChain adapter (4 tests)
 python tests/settlement_offline_test.py  # offline EIP-3009 signing (4 tests)
 ```
@@ -102,7 +138,10 @@ agent  → GET /amenazas/vivas + PAYMENT header (signed payload)
 - Zero secrets in the repo (grep audit in CI: see `tests/leak_audit.py`).
 - The private key lives only in the agent process environment.
 - `saldo_agente` is read-only against a public RPC; there is no access to internal nodes.
-- The catalog is generated from the public `/.well-known/x402` endpoint.
+- The catalog is synchronized with `https://pay.radhikachain.xyz/openapi.json` and lists
+  14 paid resources across 4 categories (`8` samples are free and documented separately).
+- Remote HTTP is exposed only at `https://radhikachain.xyz/mcp` with bearer auth,
+  Host/Origin validation, body/session/rate limits, and no private-key material.
 
 ## License
 
