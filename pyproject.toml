@@ -46,8 +46,8 @@ all = [
 [project.urls]
 Homepage = "https://radhikachain.xyz"
 Repository = "https://github.com/deliciosoradha/radhika-mcp-server"
-Gateway = "https://x402.radhikachain.xyz"
-Catalog = "https://x402.radhikachain.xyz/.well-known/x402"
+Gateway = "https://pay.radhikachain.xyz"
+Catalog = "https://pay.radhikachain.xyz/openapi.json"
 
 [project.scripts]
 radhika-mcp = "radhika_mcp.server:main"

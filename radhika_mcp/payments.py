@@ -31,7 +31,8 @@ def _normalize_resource(recurso: str) -> str:
     path = recurso.strip()
     if not path.startswith("/"):
         path = "/" + path
-    # acepta tanto "amenazas/vivas" como "/amenazas/vivas"
+    if not path.startswith("/recursos/") and _lookup_catalog(f"/recursos{path}"):
+        return f"/recursos{path}"
     return path
 
 
@@ -139,28 +140,28 @@ def _decode_payment_required(resp: httpx.Response) -> Optional[dict]:
 
 def free_sample(gateway: str, recurso: str, payer: str, timeout: httpx.Timeout) -> str:
     path = _normalize_resource(recurso)
-    url = f"{gateway}/muestra{path}"
-    if not payer or not payer.startswith("0x") or len(payer) != 42:
-        return _dumps(
-            {
-                "error": "payer inválido",
-                "hint": "pasa la dirección 0x... de la wallet del agente (header X-Payer). 1 muestra por wallet.",
-            }
-        )
+    cat = _lookup_catalog(path)
+    if cat and cat.get("sample_url"):
+        url = str(cat["sample_url"])
+    elif path.startswith("/recursos/muestra/"):
+        url = f"{gateway}{path}"
+    elif path.startswith("/recursos/"):
+        url = f"{gateway}/recursos/muestra/{path[len('/recursos/'):]}"
+    else:
+        url = f"{gateway}/recursos/muestra{path}"
+    headers = {"X-Payer": payer} if (payer and payer.startswith("0x") and len(payer) == 42) else {}
     try:
         with httpx.Client(timeout=timeout) as client:
-            resp = client.get(url, headers={"X-Payer": payer})
+            resp = client.get(url, headers=headers)
     except Exception as e:  # pragma: no cover
         return _dumps({"error": f"error conectando al gateway: {e}"})
     if resp.status_code == 200:
         contenido = _try_json(resp.text)
-        # Semántica del gateway: 200 + {"ok": false, "paga": true} = muestra ya usada
         ya_usada = isinstance(contenido, dict) and contenido.get("ok") is False
-        cat = _lookup_catalog(path)
         payload = {
             "status": 200,
             "recurso": path,
-            "sample_url": f"{gateway}/muestra{path}",
+            "sample_url": url,
             "price_usd": (cat or {}).get("price_usd"),
             "muestra_ya_usada": ya_usada,
             "contenido": contenido,

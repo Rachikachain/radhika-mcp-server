@@ -5,8 +5,8 @@ Servidor MCP (Model Context Protocol) público para el gateway x402 de
 **comprar recursos de datos on-chain con USDC en Base** (x402 v2,
 liquidación EIP-3009).
 
-- Gateway vivo: https://x402.radhikachain.xyz
-- Catálogo: https://x402.radhikachain.xyz/.well-known/x402
+- Gateway vivo: https://pay.radhikachain.xyz
+- Catálogo OpenAPI: https://pay.radhikachain.xyz/openapi.json
 - Protocolos: MCP (stdio / streamable HTTP) + x402 v2 (pay-per-call)
 
 Este repositorio es **público y sanitizado**: no contiene secretos, claves,
@@ -51,7 +51,7 @@ decidas antes de pagar.
 
 | Herramienta | Paga | Descripción |
 | --- | --- | --- |
-| `listar_recursos(categoria=None)` | no | Catálogo completo: 56 recursos con precios en USDC |
+| `listar_recursos(categoria=None)` | no | Catálogo completo de recursos `pay.radhikachain.xyz` con precios en USDC |
 | `listar_categorias()` | no | Categorías y conteo de recursos |
 | `buscar_recursos(consulta)` | no | Búsqueda por texto en id/descripción/categoría |
 | `ver_esquema(recurso)` | no | Challenge 402 real del recurso: precio, red, esquema de salida |

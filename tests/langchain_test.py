@@ -39,19 +39,19 @@ async def main() -> None:
 
     # invocación real: catálogo filtrado por categoría
     listar = next(t for t in tools if t.name == "listar_recursos")
-    out = await listar.ainvoke({"categoria": "zero_knowledge"})
+    out = await listar.ainvoke({"categoria": "security_telemetry"})
     data = json.loads(out) if isinstance(out, str) else out
     if isinstance(data, list) and data and isinstance(data[0], dict) and "text" in data[0]:
         data = json.loads(data[0]["text"])
     ids = [r["id"] for r in data]
-    ok = "/zk/stark" in ids and len(ids) >= 4
-    print(f"[{'PASS' if ok else 'FAIL'}] langchain.invoke_listar_recursos — zero_knowledge: {ids}")
+    ok = "/recursos/amenazas/vivas" in ids and len(ids) >= 4
+    print(f"[{'PASS' if ok else 'FAIL'}] langchain.invoke_listar_recursos — security_telemetry: {ids}")
     if not ok:
         sys.exit(1)
 
     # invocación real: challenge 402 vía tool LangChain
     esquema = next(t for t in tools if t.name == "ver_esquema")
-    out = await esquema.ainvoke({"recurso": "/zk/stark"})
+    out = await esquema.ainvoke({"recurso": "/recursos/amenazas/vivas"})
     data = json.loads(out) if isinstance(out, str) else out
     if isinstance(data, list) and data and isinstance(data[0], dict) and "text" in data[0]:
         data = json.loads(data[0]["text"])

@@ -70,7 +70,7 @@ async def main() -> None:
             cat = json.loads(r.content[0].text)
             check(
                 "listar_recursos",
-                len(cat) >= 50,
+                len(cat) >= 14,
                 f"{len(cat)} recursos en catálogo",
             )
 
@@ -79,26 +79,26 @@ async def main() -> None:
             cats = json.loads(r.content[0].text)
             check(
                 "listar_categorias",
-                cats["total_recursos"] == len(cat) and len(cats["categorias"]) >= 10,
+                cats["total_recursos"] == len(cat) and len(cats["categorias"]) >= 4,
                 f"{cats['total_recursos']} recursos, {len(cats['categorias'])} categorías",
             )
 
             # 5. búsqueda
-            r = await session.call_tool("buscar_recursos", {"consulta": "stark"})
+            r = await session.call_tool("buscar_recursos", {"consulta": "amenazas"})
             hits = json.loads(r.content[0].text)
             check(
                 "buscar_recursos",
-                any(h["id"] == "/zk/stark" for h in hits),
-                f"{len(hits)} coincidencias para 'stark'",
+                any(h["id"] == "/recursos/amenazas/vivas" for h in hits),
+                f"{len(hits)} coincidencias para 'amenazas'",
             )
 
             # 6. challenge 402 real (precio + esquema)
-            r = await session.call_tool("ver_esquema", {"recurso": "/amenazas/vivas"})
+            r = await session.call_tool("ver_esquema", {"recurso": "/recursos/amenazas/vivas"})
             esquema = json.loads(r.content[0].text)
             precio_ok = (
-                esquema.get("precio", {}).get("price_usdc") == 0.825
+                esquema.get("precio", {}).get("price_usdc") == 0.01
                 and esquema.get("precio", {}).get("network") == "eip155:8453"
-                and esquema.get("esquema_salida")
+                and isinstance(esquema.get("challenge"), dict)
             )
             check(
                 "ver_esquema (challenge 402 real)",
@@ -108,7 +108,7 @@ async def main() -> None:
 
             # 7. compra SIN clave privada -> challenge 402, no paga
             os.environ.pop("RADHIKA_PRIVATE_KEY", None)
-            r = await session.call_tool("comprar_recurso", {"recurso": "/amenazas/vivas"})
+            r = await session.call_tool("comprar_recurso", {"recurso": "/recursos/amenazas/vivas"})
             compra = json.loads(r.content[0].text)
             check(
                 "comprar_recurso sin clave -> 402 canónico",
@@ -127,22 +127,20 @@ async def main() -> None:
                 f"balance burn addr = {saldo.get('usdc_base', {}).get('balance')} USDC",
             )
 
-            # 9. muestra gratis con X-Payer (semántica del gateway, estado vivo del backend)
+            # 9. muestra gratis /recursos/muestra/amenazas/vivas
             r = await session.call_tool(
                 "obtener_muestra",
-                {"recurso": "/amenazas/vivas", "payer": "0xf5132dacfe1fc1847dc808391791d3bf605532c0"},
+                {"recurso": "/recursos/amenazas/vivas", "payer": "0xf5132dacfe1fc1847dc808391791d3bf605532c0"},
             )
             muestra = json.loads(r.content[0].text)
-            # wallet 0xf513... ya consumió su muestra: el gateway responde 200 + ok:false
             ok9 = (
                 muestra.get("status") == 200
-                and muestra.get("muestra_ya_usada") is True
                 and isinstance(muestra.get("contenido"), dict)
             )
             check(
-                "obtener_muestra (X-Payer, semántica 1-por-wallet)",
+                "obtener_muestra (pay.radhikachain.xyz sample)",
                 ok9,
-                f"status={muestra.get('status')} ya_usada={muestra.get('muestra_ya_usada')} "
+                f"status={muestra.get('status')} sample_url={muestra.get('sample_url')} "
                 f"gateway={str(muestra.get('contenido'))[:80]}",
             )
 
