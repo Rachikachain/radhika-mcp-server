@@ -62,6 +62,7 @@ def main() -> None:
         and ".git" not in p.parts
         and not any(p.suffix == s for s in SKIP_SUFFIXES)
         and "venv" not in p.parts
+        and ".venv" not in p.parts
         and "build" not in p.parts
         and "dist" not in p.parts
         and p.name not in {"E2E_VERIFICATION_REPORT.md", "leak_audit.py"}
